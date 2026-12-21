@@ -246,7 +246,7 @@ static void pico_quit(void) {
 }
 #endif
 
-// Custom pinout: GPIO7 is reserved for PICO_AUDIO_I2S_DATA_PIN=7, MENU on GPIO11, strafe on freed SD pins GPIO12/13
+// Custom pinout: GPIO7 is reserved for PICO_AUDIO_I2S_DATA_PIN=7, MENU on GPIO11, strafe on GPIO12/13, RUN on GPIO10
 #define PIN_A      2
 #define PIN_B      3
 #define PIN_MAP    4
@@ -255,6 +255,7 @@ static void pico_quit(void) {
 #define PIN_MENU   11
 #define PIN_LT     8
 #define PIN_UP     9
+#define PIN_RUN    10
 #define PIN_STR_L  12
 #define PIN_STR_R  13
 
@@ -277,6 +278,7 @@ static button_state_t buttons[] = {
     { PIN_DN,    "DN",    1, 1, 0 },
     { PIN_LT,    "LT",    1, 1, 0 },
     { PIN_RT,    "RT",    1, 1, 0 },
+    { PIN_RUN,   "RUN",   1, 1, 0 },
     { PIN_STR_L, "STR_L", 1, 1, 0 },
     { PIN_STR_R, "STR_R", 1, 1, 0 },
 };
@@ -286,11 +288,9 @@ static void send_button_event(uint pin, bool pressed) {
         case PIN_A:
             if (pressed) {
                 pico_key_down(SDL_SCANCODE_SPACE, 0, 0);
-                pico_key_down(SDL_SCANCODE_LSHIFT, 0, 0);
                 pico_key_down(SDL_SCANCODE_RETURN, 0, 0);
             } else {
                 pico_key_up(SDL_SCANCODE_SPACE, 0, 0);
-                pico_key_up(SDL_SCANCODE_LSHIFT, 0, 0);
                 pico_key_up(SDL_SCANCODE_RETURN, 0, 0);
             }
             break;
@@ -321,6 +321,10 @@ static void send_button_event(uint pin, bool pressed) {
         case PIN_RT:
             if (pressed) pico_key_down(SDL_SCANCODE_RIGHT, 0, 0);
             else         pico_key_up(SDL_SCANCODE_RIGHT, 0, 0);
+            break;
+        case PIN_RUN:
+            if (pressed) pico_key_down(SDL_SCANCODE_LSHIFT, 0, 0);
+            else         pico_key_up(SDL_SCANCODE_LSHIFT, 0, 0);
             break;
         case PIN_STR_L:
             if (pressed) pico_key_down(SDL_SCANCODE_COMMA, 0, 0);
