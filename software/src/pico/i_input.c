@@ -109,6 +109,8 @@ enum {
     SDL_SCANCODE_RETURN = 40,
     SDL_SCANCODE_GRAVE = 35,
     SDL_SCANCODE_TAB = 43,
+    SDL_SCANCODE_COMMA = 54,
+    SDL_SCANCODE_PERIOD = 55,
     SDL_SCANCODE_KP_PLUS = 87,
     SDL_SCANCODE_ESCAPE = 41,
 };
@@ -244,15 +246,17 @@ static void pico_quit(void) {
 }
 #endif
 
-// Custom pinout: GPIO7 is reserved for PICO_AUDIO_I2S_DATA_PIN=7, MENU moved off GPIO26 to GPIO11
-#define PIN_A     2
-#define PIN_B     3
-#define PIN_MAP   4
-#define PIN_DN    5
-#define PIN_RT    6
-#define PIN_MENU  11
-#define PIN_LT    8
-#define PIN_UP    9
+// Custom pinout: GPIO7 is reserved for PICO_AUDIO_I2S_DATA_PIN=7, MENU on GPIO11, strafe on freed SD pins GPIO12/13
+#define PIN_A      2
+#define PIN_B      3
+#define PIN_MAP    4
+#define PIN_DN     5
+#define PIN_RT     6
+#define PIN_MENU   11
+#define PIN_LT     8
+#define PIN_UP     9
+#define PIN_STR_L  12
+#define PIN_STR_R  13
 
 #define DEBOUNCE_SAMPLES 3
 
@@ -265,14 +269,16 @@ typedef struct {
 } button_state_t;
 
 static button_state_t buttons[] = {
-    { PIN_A,    "A",    1, 1, 0 },
-    { PIN_B,    "B",    1, 1, 0 },
-    { PIN_MAP,  "MAP",  1, 1, 0 },
-    { PIN_MENU, "MENU", 1, 1, 0 },
-    { PIN_UP,   "UP",   1, 1, 0 },
-    { PIN_DN,   "DN",   1, 1, 0 },
-    { PIN_LT,   "LT",   1, 1, 0 },
-    { PIN_RT,   "RT",   1, 1, 0 },
+    { PIN_A,     "A",     1, 1, 0 },
+    { PIN_B,     "B",     1, 1, 0 },
+    { PIN_MAP,   "MAP",   1, 1, 0 },
+    { PIN_MENU,  "MENU",  1, 1, 0 },
+    { PIN_UP,    "UP",    1, 1, 0 },
+    { PIN_DN,    "DN",    1, 1, 0 },
+    { PIN_LT,    "LT",    1, 1, 0 },
+    { PIN_RT,    "RT",    1, 1, 0 },
+    { PIN_STR_L, "STR_L", 1, 1, 0 },
+    { PIN_STR_R, "STR_R", 1, 1, 0 },
 };
 
 static void send_button_event(uint pin, bool pressed) {
@@ -315,6 +321,14 @@ static void send_button_event(uint pin, bool pressed) {
         case PIN_RT:
             if (pressed) pico_key_down(SDL_SCANCODE_RIGHT, 0, 0);
             else         pico_key_up(SDL_SCANCODE_RIGHT, 0, 0);
+            break;
+        case PIN_STR_L:
+            if (pressed) pico_key_down(SDL_SCANCODE_COMMA, 0, 0);
+            else         pico_key_up(SDL_SCANCODE_COMMA, 0, 0);
+            break;
+        case PIN_STR_R:
+            if (pressed) pico_key_down(SDL_SCANCODE_PERIOD, 0, 0);
+            else         pico_key_up(SDL_SCANCODE_PERIOD, 0, 0);
             break;
         default:
             break;
