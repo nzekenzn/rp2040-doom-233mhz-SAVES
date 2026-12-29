@@ -66,44 +66,6 @@
 #include "magc.h"
 static int display_dma_channel;
 
-static volatile bool flash_lockout_active = false;
-static uint32_t flash_lockout_irq_mask = 0;
-
-void ili9341_infones_frame_timing_register_init();
-void st7798_frame_timing_register_init();
-
-void i_video_flash_lockout_start(void)
-{
-#if PICO_ON_DEVICE
-    if (!initialized || flash_lockout_active || get_core_num() != 0) {
-        return;
-    }
-    flash_lockout_irq_mask = irq_get_enabled_mask();
-    multicore_lockout_start_blocking();
-    flash_lockout_active = true;
-    gpio_put(DISPLAY_PIN_CS, 1);
-#endif
-}
-
-void i_video_flash_lockout_end(void)
-{
-#if PICO_ON_DEVICE
-    if (!flash_lockout_active || get_core_num() != 0) {
-        return;
-    }
-    multicore_lockout_end_blocking();
-    flash_lockout_active = false;
-    if (display_video_type != VIDEO_TYPE_TEXT) {
-#if defined(ILI9341)
-        ili9341_infones_frame_timing_register_init();
-#elif defined(ST7798)
-        st7798_frame_timing_register_init();
-#endif
-    }
-    (void)flash_lockout_irq_mask;
-#endif
-}
-
 #define YELLOW_SUBMARINE 0
 #define SUPPORT_TEXT 1
 #if SUPPORT_TEXT
@@ -345,6 +307,41 @@ void I_FinishUpdate (void)
 uint8_t display_frame_index;
 uint8_t display_overlay_index;
 uint8_t display_video_type;
+
+static volatile bool flash_lockout_active = false;
+
+void ili9341_infones_frame_timing_register_init();
+void st7798_frame_timing_register_init();
+
+void i_video_flash_lockout_start(void)
+{
+#if PICO_ON_DEVICE
+    if (!initialized || flash_lockout_active || get_core_num() != 0) {
+        return;
+    }
+    multicore_lockout_start_blocking();
+    flash_lockout_active = true;
+    gpio_put(DISPLAY_PIN_CS, 1);
+#endif
+}
+
+void i_video_flash_lockout_end(void)
+{
+#if PICO_ON_DEVICE
+    if (!flash_lockout_active || get_core_num() != 0) {
+        return;
+    }
+    multicore_lockout_end_blocking();
+    flash_lockout_active = false;
+    if (display_video_type != VIDEO_TYPE_TEXT) {
+#if defined(ILI9341)
+        ili9341_infones_frame_timing_register_init();
+#elif defined(ST7798)
+        st7798_frame_timing_register_init();
+#endif
+    }
+#endif
+}
 
 typedef void (*scanline_func)(uint32_t *dest, int scanline);
 
@@ -1403,7 +1400,7 @@ void I_DisplayFPSDots(boolean dots_on)
 bool video_doom_adapt_for_mode(const struct scanvideo_pio_program *program, const struct scanvideo_mode *mode,
                                struct scanvideo_scanline_buffer *missing_scanvideo_scanline_buffer, uint16_t *modifiable_instructions) {
     missing_scanvideo_scanline_buffer->data = missing_scanline_data;
-    missing_scanvideo_scanline_buffer->data_used = missing_scanline_buffer->data_max = sizeof(missing_scanline_data) / 4;
+    missing_scanvideo_scanline_buffer->data_used = missing_scanvideo_scanline_buffer->data_max = sizeof(missing_scanline_data) / 4;
     return true;
 }
 
