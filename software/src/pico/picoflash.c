@@ -14,6 +14,9 @@
 #include "hardware/structs/xip_ctrl.h"
 #endif
 
+void i_video_flash_lockout_start(void);
+void i_video_flash_lockout_end(void);
+
 #define FLASH_BLOCK_ERASE_CMD 0xd8
 #define XIP_STREAM_DMA_CHANNEL 11
 
@@ -54,6 +57,7 @@ void __no_inline_not_in_flash_func(picoflash_sector_program)(uint32_t flash_offs
     flash_init_boot2_copyout(boot2_copyout);
 
 #if PICO_ON_DEVICE
+    i_video_flash_lockout_start();
     xip_ctrl_hw->stream_ctr = 0;
     (void) *(io_rw_32 *) XIP_NOCACHE_NOALLOC_BASE;
     (void) xip_ctrl_hw->stream_fifo;
@@ -74,4 +78,8 @@ void __no_inline_not_in_flash_func(picoflash_sector_program)(uint32_t flash_offs
     __dsb();
     __isb();
     restore_interrupts(ints);
+
+#if PICO_ON_DEVICE
+    i_video_flash_lockout_end();
+#endif
 }
