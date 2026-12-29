@@ -25,6 +25,7 @@
 #include "doomkeys.h"
 #include "doomtype.h"
 #include "d_event.h"
+#include "m_controls.h"
 #include "i_input.h"
 #include "i_system.h"
 #include "i_video.h"
@@ -240,6 +241,18 @@ static void pico_key_up(int scancode, int keysym, int modifiers) {
     }
 }
 
+static void post_next_weapon(void) {
+    event_t event;
+    event.type = ev_keydown;
+    event.data1 = key_nextweapon;
+    event.data2 = 0;
+    event.data3 = 0;
+    D_PostEvent(&event);
+
+    event.type = ev_keyup;
+    D_PostEvent(&event);
+}
+
 #if PICO_NO_HARDWARE
 static void pico_quit(void) {
     exit(0);
@@ -283,6 +296,10 @@ static button_state_t buttons[] = {
     { PIN_STR_R, "STR_R", 1, 1, 0 },
 };
 
+static bool map_pressed = false;
+static bool run_pressed = false;
+static bool wpn_combo_active = false;
+
 static void send_button_event(uint pin, bool pressed) {
     switch (pin) {
         case PIN_A:
@@ -299,8 +316,19 @@ static void send_button_event(uint pin, bool pressed) {
             else         pico_key_up(SDL_SCANCODE_RCTRL, 0, 0);
             break;
         case PIN_MAP:
-            if (pressed) pico_key_down(SDL_SCANCODE_TAB, 0, 0);
-            else         pico_key_up(SDL_SCANCODE_TAB, 0, 0);
+            map_pressed = pressed;
+            if (pressed && run_pressed) {
+                wpn_combo_active = true;
+                printf("KEY COMBO MAP+RUN: NEXT WEAPON\n");
+                post_next_weapon();
+            } else if (pressed) {
+                pico_key_down(SDL_SCANCODE_TAB, 0, 0);
+            } else {
+                pico_key_up(SDL_SCANCODE_TAB, 0, 0);
+                if (!run_pressed) {
+                    wpn_combo_active = false;
+                }
+            }
             break;
         case PIN_MENU:
             if (pressed) pico_key_down(SDL_SCANCODE_ESCAPE, 0, 0);
@@ -323,8 +351,19 @@ static void send_button_event(uint pin, bool pressed) {
             else         pico_key_up(SDL_SCANCODE_RIGHT, 0, 0);
             break;
         case PIN_RUN:
-            if (pressed) pico_key_down(SDL_SCANCODE_LSHIFT, 0, 0);
-            else         pico_key_up(SDL_SCANCODE_LSHIFT, 0, 0);
+            run_pressed = pressed;
+            if (pressed && map_pressed) {
+                wpn_combo_active = true;
+                printf("KEY COMBO MAP+RUN: NEXT WEAPON\n");
+                post_next_weapon();
+            } else if (pressed) {
+                pico_key_down(SDL_SCANCODE_LSHIFT, 0, 0);
+            } else {
+                pico_key_up(SDL_SCANCODE_LSHIFT, 0, 0);
+                if (!map_pressed) {
+                    wpn_combo_active = false;
+                }
+            }
             break;
         case PIN_STR_L:
             if (pressed) pico_key_down(SDL_SCANCODE_COMMA, 0, 0);
