@@ -259,7 +259,7 @@ static void pico_quit(void) {
 }
 #endif
 
-// Custom pinout: GPIO7 is reserved for PICO_AUDIO_I2S_DATA_PIN=7, MENU on GPIO11, strafe on GPIO12/13, RUN on GPIO10
+// Custom pinout: GPIO7 is reserved for PICO_AUDIO_I2S_DATA_PIN=7, MENU on GPIO11, strafe on GPIO12/13, RUN on GPIO10, WPN on GPIO15
 #define PIN_A      2
 #define PIN_B      3
 #define PIN_MAP    4
@@ -271,6 +271,7 @@ static void pico_quit(void) {
 #define PIN_RUN    10
 #define PIN_STR_L  12
 #define PIN_STR_R  13
+#define PIN_WPN    15
 
 #define DEBOUNCE_SAMPLES 3
 
@@ -294,6 +295,7 @@ static button_state_t buttons[] = {
     { PIN_RUN,   "RUN",   1, 1, 0 },
     { PIN_STR_L, "STR_L", 1, 1, 0 },
     { PIN_STR_R, "STR_R", 1, 1, 0 },
+    { PIN_WPN,   "WPN",   1, 1, 0 },
 };
 
 static bool map_pressed = false;
@@ -372,6 +374,11 @@ static void send_button_event(uint pin, bool pressed) {
         case PIN_STR_R:
             if (pressed) pico_key_down(SDL_SCANCODE_PERIOD, 0, 0);
             else         pico_key_up(SDL_SCANCODE_PERIOD, 0, 0);
+            break;
+        case PIN_WPN:
+            if (pressed) {
+                post_next_weapon();
+            }
             break;
         default:
             break;
